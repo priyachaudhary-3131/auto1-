@@ -2,23 +2,33 @@ import os
 from google import genai
 from google.genai import types
 
-def generate_background(prompt: str, out_path: str = "background.png") -> str | None:
+
+def generate_background(prompt: str, out_path: str = "background.png") -> str:
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not set (add it to .env or Cloud Secrets)")
 
     client = genai.Client(api_key=api_key)
     resp = client.models.generate_content(
-        model="gemini-2.0-flash-preview-image-generation",  # <-- VERIFY current name in AI Studio
+        model="gemini-2.0-flash-preview-image-generation",  # <-- VERIFY in AI Studio "Get code"
         contents=prompt,
         config=types.GenerateContentConfig(response_modalities=["Text", "Image"]),
     )
 
     for part in resp.candidates[0].content.parts:
         if part.text:
-            print(part.text)
-        if part.inline_data:                       # image bytes, already decoded
+            print("Model note:", part.text)
+        if part.inline_data:                      # image bytes, already decoded
             with open(out_path, "wb") as f:
                 f.write(part.inline_data.data)
+            print(f"Saved -> {out_path}")
             return out_path
-    return None
+
+    raise RuntimeError("No image was returned — check the model name and your prompt.")
+
+
+if __name__ == "__main__":
+    generate_background(
+        "cozy rainy Mumbai street at dusk, warm noodle-shop glow, "
+        "empty center for a product, no text, no logo"
+    )
